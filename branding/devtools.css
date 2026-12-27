@@ -1,0 +1,37 @@
+
+
+/* Peach's look, added by devtools_style.py. It only sets DevTools' own tokens. */
+@font-face{font-family:"Peach Sans";src:url("GEIST") format("woff2");font-weight:100 900}
+/* loads the font before the tabs are measured */
+:root:root::after{content:"Aa";position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;font-family:"Peach Sans"}
+:root:root{
+  --default-font-family:"Peach Sans",system-ui,sans-serif;
+  --sys-shape-corner-extra-small:7px;--sys-shape-corner-small:10px;--sys-shape-corner-medium-small:12px;--sys-shape-corner-medium:16px;
+  --peach-tabbar:36px;
+  /* one warm accent */
+  --ref-palette-primary10:#3b1406;--ref-palette-primary20:#5a1e08;--ref-palette-primary30:#92300d;--ref-palette-primary40:#b93e0c;--ref-palette-primary50:#d9552a;--ref-palette-primary60:#f07248;
+  --ref-palette-primary70:#ff8f68;--ref-palette-primary80:#ffad8f;--ref-palette-primary90:#ffdccd;--ref-palette-primary95:#fff0e9;--ref-palette-primary99:#fffaf8;
+  --ref-palette-secondary10:#2a1610;--ref-palette-secondary15:#33201a;--ref-palette-secondary20:#3c2720;--ref-palette-secondary25:#2a2422;--ref-palette-secondary30:#4a3129;--ref-palette-secondary35:#3a3230;
+  --ref-palette-secondary40:#8a5341;--ref-palette-secondary50:#6d574f;--ref-palette-secondary60:#b98573;--ref-palette-secondary70:#d59e8b;--ref-palette-secondary80:#f0b9a5;--ref-palette-secondary90:#ffdccd;--ref-palette-secondary95:#ffeee6;
+  /* paper and ink instead of cold greys */
+  --ref-palette-neutral10:#1b1716;--ref-palette-neutral15:#211d1b;--ref-palette-neutral20:#2b2523;--ref-palette-neutral25:#302a28;--ref-palette-neutral30:#4c423e;--ref-palette-neutral40:#62554f;--ref-palette-neutral50:#7a6b64;
+  --ref-palette-neutral60:#94857e;--ref-palette-neutral70:#b0a19a;--ref-palette-neutral80:#cdc0ba;--ref-palette-neutral90:#ece2dd;--ref-palette-neutral94:#f3ece8;--ref-palette-neutral95:#f7f1ee;--ref-palette-neutral98:#fcf9f7;--ref-palette-neutral99:#fffdfc;
+  --ref-palette-neutral-variant30:#463c38;--ref-palette-neutral-variant60:#94857e;--ref-palette-neutral-variant80:#cbbdb6;--ref-palette-neutral-variant90:#ebe0db;--ref-palette-neutral-variant95:#f5eeea;
+  --sys-color-cdt-base-container:#fffdfc;--sys-color-surface1:#faf5f2;--sys-color-surface2:#f7f0ec;--sys-color-surface3:#f4ebe6;--sys-color-surface4:#f1e7e1;--sys-color-surface5:#eee2dc;
+  --sys-color-divider:#ede2dc;--sys-color-neutral-outline:#d9cbc4;
+  --peach-pill:#ffe6db;--peach-on-pill:#8a2d0b;
+  /* code, on paper: each at least 4.5 to 1 */
+  --sys-color-token-tag:#a8330a;--sys-color-token-attribute:#8a5a00;--sys-color-token-attribute-value:#1a6b45;--sys-color-token-keyword:#a3246b;--sys-color-token-string:#1a6b45;--sys-color-token-string-special:#1a6b45;
+  --sys-color-token-number:#2f55b8;--sys-color-token-atom:#2f55b8;--sys-color-token-definition:#6a3fb5;--sys-color-token-variable-special:#6a3fb5;--sys-color-token-type:#0b6a7a;--sys-color-token-builtin:#0b6a7a;
+  --sys-color-token-comment:#7a6b64;--sys-color-token-property-special:#a8330a;--sys-color-token-pseudo-element:#6a3fb5;
+}
+:root:root.theme-with-dark-background{
+  --sys-color-cdt-base-container:#1b1716;--sys-color-surface:#1b1716;--sys-color-base:#2a2422;--sys-color-base-container:#211d1b;--sys-color-base-container-elevated:#2d2725;
+  --sys-color-surface1:#211d1b;--sys-color-surface2:#25201e;--sys-color-surface3:#292321;--sys-color-surface4:#2d2725;--sys-color-surface5:#322b28;
+  --sys-color-divider:#332c29;--sys-color-neutral-outline:#4c423e;--sys-color-neutral-container:#2d2725;
+  --sys-color-tonal-container:#4f2c20;--sys-color-on-tonal-container:#ffdccd;--sys-color-state-focus-select:#5a3a2e;
+  --peach-pill:#46291f;--peach-on-pill:#ffc4ae;
+  --sys-color-token-tag:#ff9d7a;--sys-color-token-attribute:#f2c46d;--sys-color-token-attribute-value:#9fd8a4;--sys-color-token-keyword:#f59ac4;--sys-color-token-string:#9fd8a4;--sys-color-token-string-special:#9fd8a4;
+  --sys-color-token-number:#9db9ff;--sys-color-token-atom:#9db9ff;--sys-color-token-definition:#cbb0ff;--sys-color-token-variable-special:#cbb0ff;--sys-color-token-type:#7fd3df;--sys-color-token-builtin:#7fd3df;
+  --sys-color-token-property:#ffc7a8;--sys-color-token-property-special:#ff9d7a;--sys-color-token-comment:#9c8c85;--sys-color-token-pseudo-element:#cbb0ff;
+}

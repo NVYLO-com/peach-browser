@@ -108,6 +108,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install brotli==1.1.0 # the developer tools are packed with it
       - uses: actions/download-artifact@v4
         with:
           name: layer
@@ -130,6 +131,9 @@ jobs:
           MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Qp "/DVersion=$V" "/DSource=$(cygpath -w "$PWD/out/Peach Browser")" "/DOut=$(cygpath -w "$PWD/dist")" 'peach\desktop\setup.iss'
           (cd out && 7z a -tzip -mx=5 "../dist/Peach-$V-windows-x64.zip" "Peach Browser" > /dev/null)
           ls -l dist
+          # the same Peach under a later number, to test an update with
+          mkdir next; cp -r "out/Peach Browser" next/; echo 99.0.0 > "next/Peach Browser/peach/peach-version"
+          (cd next && 7z a -tzip -mx=1 "Peach-99.0.0-windows-x64.zip" "Peach Browser" > /dev/null && rm -r "Peach Browser")
       - name: Agent test
         timeout-minutes: 15
         run: |
@@ -143,7 +147,7 @@ jobs:
           MSYS2_ARG_CONV_EXCL='*' "dist/Peach-Setup-$V-x64.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=
           P="$(cygpath "$LOCALAPPDATA")/Programs/Peach Browser"
           ls "$P" "$(cygpath "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Peach Browser.lnk"
-          "$P/peach/node.exe" peach/desktop/test-package.js "$P/Peach.exe" "$P/peach" shots
+          "$P/peach/node.exe" peach/desktop/test-package.js "$P/Peach.exe" "$P/peach" shots next/Peach-99.0.0-windows-x64.zip
       - name: Uninstall
         run: |
           taskkill //F //IM chrome.exe //T || true
@@ -151,7 +155,7 @@ jobs:
           P="$(cygpath "$LOCALAPPDATA")/Programs/Peach Browser"
           MSYS2_ARG_CONV_EXCL='*' "$P/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES
           sleep 5
-          if [ -e "$P/Peach.exe" ]; then echo "Peach.exe is still there"; exit 1; fi
+          if [ -e "$P/Peach.exe" ] || ls -d "$P"/app-*; then echo "something of Peach is still there"; ls "$P"; exit 1; fi
           if MSYS2_ARG_CONV_EXCL='*' reg query 'HKCU\Software\Chromium\NativeMessagingHosts\com.peach.agent'; then echo "the registry key is still there"; exit 1; fi
           ls "$(cygpath "$LOCALAPPDATA")/peach-engine/profile" > /dev/null # the user's data stays
       - uses: actions/upload-artifact@v4
@@ -193,6 +197,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install brotli==1.1.0 # the developer tools are packed with it
       - uses: actions/download-artifact@v4
         with:
           name: layer
@@ -211,6 +216,11 @@ jobs:
           ln -s /Applications dmg/Applications
           hdiutil create -quiet -volname "Peach Browser" -srcfolder dmg -format UDZO "dist/Peach-$V-macos-${{ matrix.arch }}.dmg"
           rm -rf dmg; ls -l dist
+          # the same Peach under a later number, to test an update with
+          mkdir next; ditto "$APP" "next/Peach Browser.app"; echo 99.0.0 > "next/Peach Browser.app/Contents/Resources/peach/peach-version"
+          codesign --force --deep --sign - "next/Peach Browser.app"
+          hdiutil create -quiet -volname "Peach Browser" -srcfolder next -format UDZO "$RUNNER_TEMP/Peach-99.0.0-macos-${{ matrix.arch }}.dmg"
+          rm -rf next
       - name: Agent test
         timeout-minutes: 15
         run: |
@@ -225,7 +235,7 @@ jobs:
           ditto "$RUNNER_TEMP/dmg/Peach Browser.app" "/Applications/Peach Browser.app"
           hdiutil detach -quiet "$RUNNER_TEMP/dmg"
           P="/Applications/Peach Browser.app"
-          "$P/Contents/Resources/peach/node" peach/desktop/test-package.js "$P/Contents/MacOS/Peach Browser" "$P/Contents/Resources/peach" shots
+          "$P/Contents/Resources/peach/node" peach/desktop/test-package.js "$P/Contents/MacOS/Peach Browser" "$P/Contents/Resources/peach" shots "$RUNNER_TEMP/Peach-99.0.0-macos-${{ matrix.arch }}.dmg"
       - name: Still signed after use, and what macOS says about a download
         if: always()
         run: |

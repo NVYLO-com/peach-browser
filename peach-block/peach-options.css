@@ -1,6 +1,6 @@
 /* Peach: the options page in the look of Peach's own Settings */
 @font-face{font-family:Geist;src:url(geist.woff2);font-weight:100 900}
-:root{--font-family:Geist,"Noto Sans",system-ui,sans-serif;--page:light-dark(#fdfaf8,#1b1716);--card:light-dark(#fff,#262120);--line:light-dark(#0000000f,#ffffff12);--lit:light-dark(#c2410c,#ff8a63)}
+:root{--font-family:Geist,"Noto Sans",system-ui,sans-serif;--page:light-dark(#fdfaf8,#1b1716);--card:light-dark(#fff,#262120);--line:light-dark(#2a23200f,#ffffff12);--lit:light-dark(#c2410c,#ff8a63)}
 :root,body,header{background:var(--page)}
 body{color:light-dark(#2a2320,#f2ece9);font-family:var(--font-family);line-height:1.5}
 body>*{width:min(820px,calc(100% - 48px))}

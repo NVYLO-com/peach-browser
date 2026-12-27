@@ -1,6 +1,8 @@
 
 /* Peach: warm greys and peach in place of the blue ones */
 :root, :root.dark, :root.light {
+    --ink-10: 113 102 96;
+    --ink-80: 42 35 32;
     --gray-5: 20 17 16;
     --gray-10: 28 24 23;
     --gray-15: 36 32 32;

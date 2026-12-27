@@ -24,3 +24,15 @@ https://github.com/vercel/geist-font
 
 The Gmail, YouTube, Claude, Facebook, GitHub and Google Maps icons on the home page are
 trademarks of their owners and only mark links to those sites.
+
+The scam list is Jarelllama's Scam Blocklist (GPL-3.0): https://github.com/jarelllama/Scam-Blocklist. Peach downloads it;
+it is not part of the files.
+
+Location on Linux comes from BeaconDB (https://beacondb.net).
+
+The word lists for spell check are Chromium's Hunspell dictionaries, by many authors and under
+several licences (Apache-2.0, GPL, LGPL, MPL-1.1, MIT, CC-BY-4.0 and others). See dictionaries/LICENSE and
+README.chromium here. Their sources: https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries
+
+The WhatsApp, Telegram, Messenger, Instagram, YouTube Music and Spotify icons are from Simple Icons
+(https://simpleicons.org, CC0-1.0). They are trademarks of their owners and only mark links to those sites.
