@@ -6,11 +6,13 @@ Downloads of Peach, a Chromium browser with a built-in ad blocker and an agent t
 
 | Device | File |
 |---|---|
-| Linux (Ubuntu, Debian, Mint) | `.deb` |
+| Linux (Ubuntu, Debian, Mint) | `.deb`, updated with the system's updates |
 | Linux (others) | `.AppImage`, updates itself |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=com.akyyra.carbon) |
-| Windows 10 and 11 | [test version](../../releases/tag/v1.1.0-test) |
-| macOS 13 or later | [test version](../../releases/tag/v1.1.0-test) |
+| Windows 10 and 11 | `Peach-Setup-….exe`, or the `.zip` without installing; updates itself |
+| macOS 13 or later | `.dmg` for Apple chips (`arm64`) or Intel (`x64`), updates itself |
+
+The Windows and Mac files are not signed with a paid certificate yet, so the system shows a warning the first time.
 
 ## What is in this repository
 
@@ -21,4 +23,5 @@ Downloads of Peach, a Chromium browser with a built-in ad blocker and an agent t
   `build.sh` fetches the original and `change.py` makes every change.
 - **`branding/`:** the Peach icon and branding files.
 - **`.github/workflows/build.yml`:** builds and tests the Windows and Mac versions. Peach's own source is not public.
+- **`dictionaries/`:** the licences of the spell check word lists.
 - **`CREDITS.md`:** the other projects Peach is built on.
