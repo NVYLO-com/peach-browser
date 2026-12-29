@@ -36,3 +36,14 @@ README.chromium here. Their sources: https://chromium.googlesource.com/chromium/
 
 The WhatsApp, Telegram, Messenger, Instagram, YouTube Music and Spotify icons are from Simple Icons
 (https://simpleicons.org, CC0-1.0). They are trademarks of their owners and only mark links to those sites.
+
+The Sinhala word list is made from LibreOffice's si_LK dictionary, Copyright (C) 2010
+Laknath Semage, GPL-3.0-or-later. Its source is in dictionaries/source/, the licence in LICENSE_si_LK.txt.
+
+Subtitles and typing by voice use Transformers.js (Apache-2.0) and ONNX Runtime Web (MIT, Microsoft). The speech model, Whisper base by OpenAI (Apache-2.0), is fetched by the user.
+
+Text in pictures is read by Tesseract.js and the Tesseract language files (Apache-2.0).
+
+The natural voices of "Read aloud" are Piper voices trained by Bryce Beattie on public-domain recordings: Linda (LJ Speech) and
+Norman (LibriVox). Their pronunciation comes from eSpeak NG (GPL-3.0-or-later, https://github.com/espeak-ng/espeak-ng), in the
+build of phonemizer.js 1.2.1 (Apache-2.0, https://github.com/xenova/phonemizer.js); see read-aloud/.

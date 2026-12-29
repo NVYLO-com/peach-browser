@@ -1,7 +1,7 @@
 name: Build Peach
 
 # Started by hand, by the owners only. Builds and tests Peach for Windows and Mac on GitHub's free computers, then adds
-# the files to a release here. Nothing is published unless Windows and both Macs pass. Peach's own source is in a
+# the files to a release here. Nothing is published unless both kinds of Windows and Mac and Linux on ARM pass. Peach's own source is in a
 # private repo, read with a key that can only read (secret SOURCE_KEY). The update feed is not touched.
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           [ -n "$V" ] || V="$(cat peach/version.txt)"
           echo "version=$V" >> "$GITHUB_OUTPUT"
       - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y squashfs-tools dpkg-dev
+        run: sudo apt-get update && sudo apt-get install -y squashfs-tools dpkg-dev rpm
       - name: Download Peach AppImage release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,10 +57,13 @@ jobs:
           V="${{ steps.ver.outputs.version }}"
           chmod +x peach/make-deb.sh
           peach/make-deb.sh "/tmp/peach-browser-${V}-x86_64.AppImage" "peach-browser-${V}-amd64.deb"
+          peach/make-rpm.sh "/tmp/peach-browser-${V}-x86_64.AppImage" "$PWD/peach-browser-${V}-x86_64.rpm"
       - uses: actions/upload-artifact@v4
         with:
           name: peach-linux-deb
-          path: peach-browser-*-amd64.deb
+          path: |
+            peach-browser-*-amd64.deb
+            peach-browser-*-x86_64.rpm
           retention-days: 14
 
   # What is the same on Windows and Mac: extensions, Peach Block with its lists, agent, launcher.
@@ -87,10 +90,96 @@ jobs:
           include-hidden-files: true
           retention-days: 3
 
-  windows-x64:
-    name: Windows (x64)
-    needs: layer
+  start-windows:
+    name: Windows start programs
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: akilaisadev/peach-engine-source
+          ref: peach
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+      - run: |
+          V=$(tr -d '\r\n' < peach/version.txt)
+          mkdir start; cd peach/desktop
+          printf '#define VERSION_NUMBERS %s,0\n#define VERSION_TEXT "%s"\n' "${V//./,}" "$V" > version.h
+          windres start-win.rc -O coff -o start.o
+          gcc -Os -s -Wall -mwindows -static -DPEACH_APP start-win.c start.o -o ../../start/Peach.exe
+          gcc -Os -s -Wall -static start-win.c start.o -o ../../start/peach-mcp.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: start-windows
+          path: start
+          retention-days: 3
+
+  # Peach for ARM computers with Linux: the engine ungoogled-chromium publishes, with Peach's parts around it.
+  linux-arm64:
+    name: Linux (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: akilaisadev/peach-engine-source
+          ref: peach
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          echo "V=$(cat peach/version.txt)" >> "$GITHUB_ENV"
+          sudo apt-get update && sudo apt-get install -y squashfs-tools dpkg-dev xvfb xdotool wmctrl xfwm4 ffmpeg python3-brotli speech-dispatcher espeak-ng libnss3 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2t64
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 # this test computer blocks the browser's sandbox
+      - name: Build Peach
+        run: |
+          mkdir dist
+          python3 peach/desktop/build.py linux-arm64 "$RUNNER_TEMP"
+          peach/repack.sh "$RUNNER_TEMP/linux-arm64.AppImage" "dist/peach-browser-$V-aarch64.AppImage"
+          peach/make-deb.sh "dist/peach-browser-$V-aarch64.AppImage" "dist/peach-browser-$V-arm64.deb"
+      - name: Agent test
+        timeout-minutes: 25
+        run: |
+          PREVIEW=1 peach/repack.sh "$RUNNER_TEMP/linux-arm64.AppImage" "$RUNNER_TEMP/peach"
+          E="$RUNNER_TEMP/peach/opt/peach-browser"
+          PEACH_SHOTS="$PWD/shots" xvfb-run -a -s "-screen 0 1400x900x24" node peach/agent/test.js "$E/chrome"
+      - name: Open the finished file
+        run: |
+          chmod +x "dist/peach-browser-$V-aarch64.AppImage"
+          APPIMAGE_EXTRACT_AND_RUN=1 PEACH_NO_AUTOSTART=1 "dist/peach-browser-$V-aarch64.AppImage" --version
+          sudo apt-get install -y "./dist/peach-browser-$V-arm64.deb"
+          peach-browser --version
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-linux-arm64
+          path: shots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: peach-linux-arm64
+          path: dist
+          compression-level: 0
+          retention-days: 14
+
+  windows:
+    name: Windows (${{ matrix.arch }})
+    needs: [layer, start-windows]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runs-on: windows-latest
+          - arch: arm64
+            runs-on: windows-11-arm
+    runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 60
     defaults:
       run:
@@ -113,27 +202,27 @@ jobs:
         with:
           name: layer
           path: layer
+      # One pair of small start programs for both. The ARM computer has no compiler for them, and Windows runs them anyway.
+      - uses: actions/download-artifact@v4
+        with:
+          name: start-windows
+          path: start
       - name: Start programs
         run: |
           V=$(tr -d '\r\n' < peach/version.txt); echo "V=$V" >> "$GITHUB_ENV"
-          mkdir start; cd peach/desktop
-          printf '#define VERSION_NUMBERS %s,0\n#define VERSION_TEXT "%s"\n' "${V//./,}" "$V" > version.h
-          windres start-win.rc -O coff -o start.o
-          gcc -Os -s -Wall -mwindows -static -DPEACH_APP start-win.c start.o -o ../../start/Peach.exe
-          gcc -Os -s -Wall -static start-win.c start.o -o ../../start/peach-mcp.exe
       - name: Build Peach
-        run: python peach/desktop/build.py win layer start out
+        run: python peach/desktop/build.py win ${{ matrix.arch }} layer start out
       - name: Make the packages
         run: |
           ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -f "$ISCC" ] || choco install innosetup -y --no-progress
           mkdir dist
-          MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Qp "/DVersion=$V" "/DSource=$(cygpath -w "$PWD/out/Peach Browser")" "/DOut=$(cygpath -w "$PWD/dist")" 'peach\desktop\setup.iss'
-          (cd out && 7z a -tzip -mx=5 "../dist/Peach-$V-windows-x64.zip" "Peach Browser" > /dev/null)
+          MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Qp "/DVersion=$V" "/DArch=${{ matrix.arch }}" "/DSource=$(cygpath -w "$PWD/out/Peach Browser")" "/DOut=$(cygpath -w "$PWD/dist")" 'peach\desktop\setup.iss'
+          (cd out && 7z a -tzip -mx=5 "../dist/Peach-$V-windows-${{ matrix.arch }}.zip" "Peach Browser" > /dev/null)
           ls -l dist
           # the same Peach under a later number, to test an update with
           mkdir next; cp -r "out/Peach Browser" next/; echo 99.0.0 > "next/Peach Browser/peach/peach-version"
-          (cd next && 7z a -tzip -mx=1 "Peach-99.0.0-windows-x64.zip" "Peach Browser" > /dev/null && rm -r "Peach Browser")
+          (cd next && 7z a -tzip -mx=1 "Peach-99.0.0-windows-${{ matrix.arch }}.zip" "Peach Browser" > /dev/null && rm -r "Peach Browser")
       - name: Agent test
         timeout-minutes: 15
         run: |
@@ -144,10 +233,10 @@ jobs:
         if: always()
         timeout-minutes: 15
         run: |
-          MSYS2_ARG_CONV_EXCL='*' "dist/Peach-Setup-$V-x64.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=
+          MSYS2_ARG_CONV_EXCL='*' "dist/Peach-Setup-$V-${{ matrix.arch }}.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=
           P="$(cygpath "$LOCALAPPDATA")/Programs/Peach Browser"
           ls "$P" "$(cygpath "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Peach Browser.lnk"
-          "$P/peach/node.exe" peach/desktop/test-package.js "$P/Peach.exe" "$P/peach" shots next/Peach-99.0.0-windows-x64.zip
+          "$P/peach/node.exe" peach/desktop/test-package.js "$P/Peach.exe" "$P/peach" shots next/Peach-99.0.0-windows-${{ matrix.arch }}.zip
       - name: Uninstall
         run: |
           taskkill //F //IM chrome.exe //T || true
@@ -161,13 +250,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-windows-x64
+          name: screenshots-windows-${{ matrix.arch }}
           path: shots
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: peach-windows-x64
+          name: peach-windows-${{ matrix.arch }}
           path: dist
           compression-level: 0
           retention-days: 14
@@ -257,8 +346,8 @@ jobs:
 
   publish:
     name: Put the files in the public repo
-    needs: [layer, windows-x64, macos, linux-deb]
-    if: ${{ !cancelled() && inputs.publish != 'nothing' && needs.windows-x64.result == 'success' && needs.macos.result == 'success' && needs.linux-deb.result != 'failure' }}
+    needs: [layer, windows, linux-arm64, macos, linux-deb]
+    if: ${{ !cancelled() && inputs.publish != 'nothing' && needs.windows.result == 'success' && needs.linux-arm64.result == 'success' && needs.macos.result == 'success' && needs.linux-deb.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -277,7 +366,7 @@ jobs:
         run: |
           set -euo pipefail
           cd files; ls -l
-          for f in "Peach-Setup-$V-x64.exe" "Peach-$V-windows-x64.zip" "Peach-$V-macos-arm64.dmg" "Peach-$V-macos-x64.dmg"; do [ -s "$f" ]; done
+          for f in "Peach-Setup-$V-x64.exe" "Peach-$V-windows-x64.zip" "Peach-Setup-$V-arm64.exe" "Peach-$V-windows-arm64.zip" "peach-browser-$V-aarch64.AppImage" "peach-browser-$V-arm64.deb" "Peach-$V-macos-arm64.dmg" "Peach-$V-macos-x64.dmg"; do [ -s "$f" ]; done
           sha256sum * > "Peach-$V-windows-mac-SHA256SUMS.txt"; cat *SHA256SUMS.txt
           if [ "$HOW" = release ]; then T=v$V; set -- --title "Peach $V"; N="Peach $V."
           else T=v$V-test; set -- --title "Peach $V for Windows and Mac (test version)" --prerelease
