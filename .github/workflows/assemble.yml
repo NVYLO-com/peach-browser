@@ -1,0 +1,30 @@
+# Puts a new AppImage together from the last one and a small file with the differences, for slow connections.
+# The result is only kept when its checksum is the one of the tested file.
+name: Assemble AppImage
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: "Version that is online", required: true }
+      to: { description: "New version; its release holds the .patch.zst", required: true }
+      sha256: { description: "Checksum of the new AppImage", required: true }
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+      SHA: ${{ inputs.sha256 }}
+    steps:
+      - run: |
+          old="peach-browser-$FROM-x86_64.AppImage"; new="peach-browser-$TO-x86_64.AppImage"
+          gh release download "v$FROM" -p "$old"
+          gh release download "v$TO" -p "$new.patch.zst"
+          zstd -d --long=28 --memory=512MB --patch-from="$old" "$new.patch.zst" -o "$new"
+          echo "$SHA  $new" | sha256sum -c -
+          chmod +x "$new"
+          gh release upload "v$TO" "$new" --clobber
+          gh release delete-asset "v$TO" "$new.patch.zst" -y
