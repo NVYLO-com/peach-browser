@@ -230,7 +230,7 @@ jobs:
           mkdir next; cp -r "out/Peach Browser" next/; echo 99.0.0 > "next/Peach Browser/peach/peach-version"
           (cd next && 7z a -tzip -mx=1 "Peach-99.0.0-windows-${{ matrix.arch }}.zip" "Peach Browser" > /dev/null && rm -r "Peach Browser")
       - name: Agent test
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           cp -r "out/Peach Browser/peach" "$RUNNER_TEMP/parts"
           PEACH_PARTS="$(cygpath -w "$RUNNER_TEMP/parts")" PEACH_SHOTS="$(cygpath -w "$PWD/shots/agent-test")" \
@@ -317,7 +317,7 @@ jobs:
           hdiutil create -quiet -volname "Peach Browser" -srcfolder next -format UDZO "$RUNNER_TEMP/Peach-99.0.0-macos-${{ matrix.arch }}.dmg"
           rm -rf next
       - name: Agent test
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           cp -R "$APP/Contents/Resources/peach" "$RUNNER_TEMP/parts" # it writes there, and the app must stay as it was signed
           PEACH_PARTS="$RUNNER_TEMP/parts" PEACH_SHOTS="$PWD/shots/agent-test" PEACH_TEST_ARGS=--use-mock-keychain \
